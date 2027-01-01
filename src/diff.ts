@@ -3,6 +3,8 @@
  * Produces standard `--- / +++ / @@` hunks with 3 lines of context.
  */
 
+import { alignLines } from "./diff-alignment.js";
+
 interface DiffOp {
   type: "equal" | "del" | "add";
   line: string;
@@ -20,40 +22,10 @@ function splitLines(text: string): string[] {
 
 /** Longest-common-subsequence diff over two arrays of lines. */
 function lcsDiff(a: string[], b: string[]): DiffOp[] {
-  const n = a.length;
-  const m = b.length;
-  // DP table of LCS lengths.
-  const dp: number[][] = Array.from({ length: n + 1 }, () =>
-    new Array<number>(m + 1).fill(0),
-  );
-  for (let i = n - 1; i >= 0; i--) {
-    for (let j = m - 1; j >= 0; j--) {
-      if (a[i] === b[j]) {
-        dp[i]![j] = dp[i + 1]![j + 1]! + 1;
-      } else {
-        dp[i]![j] = Math.max(dp[i + 1]![j]!, dp[i]![j + 1]!);
-      }
-    }
-  }
-  const ops: DiffOp[] = [];
-  let i = 0;
-  let j = 0;
-  while (i < n && j < m) {
-    if (a[i] === b[j]) {
-      ops.push({ type: "equal", line: a[i]! });
-      i++;
-      j++;
-    } else if (dp[i + 1]![j]! >= dp[i]![j + 1]!) {
-      ops.push({ type: "del", line: a[i]! });
-      i++;
-    } else {
-      ops.push({ type: "add", line: b[j]! });
-      j++;
-    }
-  }
-  while (i < n) ops.push({ type: "del", line: a[i++]! });
-  while (j < m) ops.push({ type: "add", line: b[j++]! });
-  return ops;
+  return alignLines(a, b).map((op) => op.op === "equal"
+    ? {type: "equal", line: a[op.beforeIndex]!}
+    : op.op === "remove" ? {type: "del", line: a[op.beforeIndex]!}
+    : {type: "add", line: b[op.afterIndex]!});
 }
 
 export interface UnifiedDiffOptions {
@@ -75,8 +47,11 @@ export function unifiedDiff(
   const fromLabel = opts.fromLabel ?? "a";
   const toLabel = opts.toLabel ?? "b";
 
+  if (fromText === toText) return "";
+
   const a = splitLines(fromText);
   const b = splitLines(toText);
+  if (a.length === b.length && a.every((line, i) => line === b[i])) return "";
   const ops = lcsDiff(a, b);
 
   if (!ops.some((op) => op.type !== "equal")) {

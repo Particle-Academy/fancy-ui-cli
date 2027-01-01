@@ -10,6 +10,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `diff` no longer runs out of memory comparing large equal files or a small
+  edit surrounded by unchanged text. Common ends and unshared lines need no
+  alignment table; packed table storage is capped at 8 MiB, with an exact
+  linear-memory fallback for larger alignments. Patch text and deletion-first
+  ties are unchanged, including in the fallback. Large changed regions can
+  still take time; no input is refused or replaced with a coarser patch.
+  **Consumer action:** none. No runtime dependency was added.
+
 ### Security
 
 - Patch the Vite development dependency tree for GHSA-p4f5-76q4-ffq7; dev-server only; the published package is unchanged.

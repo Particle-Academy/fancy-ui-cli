@@ -43,6 +43,11 @@ Use the registry for slugs; do not guess them.
   project's package manager (`--no-install` prints the command instead).
 - `diff <slug>` shows how the local copy differs from the registry. It never
   applies changes.
+- Diff alignment keeps at most 8 MiB of packed directions, then uses an exact
+  linear-memory traceback. Common starts/ends are left out of the table. This
+  does not cap input or refuse a comparison; a heavily changed large file may
+  still take quadratic time. The patch, including equal-length alignment ties,
+  is the same as before.
 - `search nodes <query>`, `list nodes`, `add node <kind...>` for fancy-flow
   marketplace nodes.
 
